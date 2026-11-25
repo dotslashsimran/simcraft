@@ -14,6 +14,8 @@ Use 3D when depth is the point: a laptop lid closing, cards lifting off a screen
 
 A laptop lid closing, cards lifting off a screen and a phone tilting in can all be done with CSS 3D transforms on real HTML, which keeps text perfectly sharp.
 
+- Any `filter` (blur, brightness) or `opacity` below 1 on a container flattens `preserve-3d` under it. Blur only flat layers (a background plate, a flat card stack), never the 3D laptop itself.
+- Cards that fly off a tilted screen: put them inside the screen's 3D container at first, so they inherit its tilt, and animate their own `translateZ` outward. Do not try to match the angle by hand.
 - Put `perspective` on the stage and `transform-style: preserve-3d` on **every** container between the stage and the 3D object. One missing container flattens all depth under it.
 - When two elements sit at the same depth, the one later in the HTML draws on top. Order the HTML on purpose, or give them a few px of `translateZ` apart.
 - A rotated element's back face shows its content mirrored. Hide it with `backface-visibility: hidden`, and put a separate element on the back (for example a lid sticker rotated 180deg).

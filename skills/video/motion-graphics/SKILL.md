@@ -19,7 +19,7 @@ cp $S/templates/starter.html video.html && cp $S/scripts/render.mjs .
 open video.html                                   # plays live; video.html?t=3.2 freezes at 3.2 s
 node render.mjs video.html --snap=1,2.4,5,7       # full-size stills of key moments, in out/
 node render.mjs video.html --preview              # 480p draft + out/*-grid.jpg contact sheet
-node render.mjs video.html --music=bed.mp3 --music-start=12.2   # 1080p final
+node render.mjs video.html --music=bed.mp3 --music-start=12.2 --out=$PWD/final.mp4   # 1080p final
 ```
 
 Set `FFMPEG=/path/to/ffmpeg` if it is not on the PATH. `--size=1080x1920` for vertical. Three.js scenes work too (the renderer serves the folder over a local server so ES modules load); see [reference.md](reference.md).
@@ -38,10 +38,10 @@ Set `FFMPEG=/path/to/ffmpeg` if it is not on the PATH. `--size=1080x1920` for ve
 
 Write these down in `brief.md` and show them to the person before building. If nobody is available to review, write them anyway and run every review step in this skill yourself, harshly:
 
-1. **The point, in one sentence a stranger understands.** "Your agents keep working in the cloud, so nothing runs on your machine." Not three features. One.
-2. **What makes it true and different.** A claim is a differentiator only if the old way cannot do it. Check the old way (the local version, the competitor, the previous release) for the same ability before you build on it, even when the product's own README uses the claim as a selling line. Example: "keeps working when you close your laptop" sounds like a cloud feature, but if the local app also keeps running with the lid shut (a stay-awake setting), it is not the difference, and a user will call it out. The honest difference there was "nothing runs on your machine". If the main image only works for a claim that fails this test, change the image.
+1. **The point, in one sentence a stranger understands.** "Your invoices send themselves on the 1st of every month." Not three features. One.
+2. **What makes it true and different.** A claim is a differentiator only if the old way cannot do it. Check the old way (the local version, the competitor, the previous release) for the same ability before you build on it, even when the product's own README uses the claim as a selling line. Example: "sync your notes across devices" sounds like the headline of a new sync feature, but if the old version already synced through a cloud drive, it is not the difference, and users will call it out. The honest difference might be "sync works offline and merges when you reconnect". If the main image only works for a claim that fails this test, change the image.
 3. **The before and the after.** A change is only visible against what it replaces. Most videos that "don't come across" are missing the before.
-4. **The single image that carries it.** One visual metaphor the eye understands without reading: cards lifting off a laptop and forming a cloud, a board where the cursor fails to drag a card because the work moves it. This image is the video. Everything else supports it.
+4. **The single image that carries it.** One visual metaphor the eye understands without reading: a stack of paper invoices folding themselves into envelopes, a board where the cursor fails to drag a card because the work moves it. This image is the video. Everything else supports it.
 5. **A beat sheet with timestamps.** 20 to 35 seconds total. Example: 0 to 3 s before, 3 to 8 s the change happens, 8 to 18 s the payoff grows, 18 to 24 s the title, 24 to 28 s the ending.
 
 When the person rejects a version, ask whether the problem is the idea or the execution. Adding decoration to the same shot (glass boxes, glows, extra captions) rarely fixes a video that does not land. Changing the structure or the point of view usually does.
@@ -76,8 +76,10 @@ When the person rejects a version, ask whether the problem is the idea or the ex
 
 Correct is not enough. A frame with the right UI and the right story can still look cheap. Most "ugly" comes from four things: the subject is too small, the frame is mostly empty, everything is flat, and everything is the same grey.
 
-- **Fill the frame.** The subject of each shot takes up 60 to 80 percent of the frame. If you shrink a whole app window to fit a device, the text becomes unreadable and the shot looks like a thumbnail. Instead, crop: show one card, one column, one button, big. Cut between close-ups rather than showing everything small at once.
-- **Readable UI.** On-screen UI text is at least 24 px tall in the final 1080p frame (check a still at 100 percent). If it is smaller, move the camera closer or crop tighter.
+- **Fill the frame.** For a portrait phone in a 16:9 frame, scale the phone up until its key content is readable and let the phone run off the top or bottom edge, with the scene blurred behind it. Never shrink the phone to fit.
+- **Fill the frame (everything else).** The subject of each shot takes up 60 to 80 percent of the frame. If you shrink a whole app window to fit a device, the text becomes unreadable and the shot looks like a thumbnail. Instead, crop: show one card, one column, one button, big. Cut between close-ups rather than showing everything small at once.
+- **Readable UI.** On-screen UI text is at least 24 px tall in the final 1080p frame (check a still at 100 percent). Real product UI is often 10 to 14 px, so scale the UI up 2 to 2.5x and crop, rather than shrinking the type scale. If it is smaller, move the camera closer or crop tighter.
+- **The camera follows the subject.** During a long move between two shots, track the subject's centre so the frame never passes through empty space.
 - **One subject per shot.** Two equal things fighting for attention (a laptop and a row of cards, both small) reads as clutter. Make one big and sharp, and the other small, dim or blurred.
 - **Depth.** Three layers: a soft, blurred background element, the sharp subject, and occasionally something out of focus in front. Use `filter: blur()` on far layers and a slight parallax when the camera moves. Flat layouts look like slides.
 - **Light, not flat grey.** The ground is a gradient (darker at the edges, a soft pool of light behind the subject), never a single flat colour. Objects get a soft shadow underneath and a 1 px lighter top edge (`box-shadow: inset 0 1px 0 rgba(255,255,255,.08)`), which reads as a rim light. Devices get a subtle reflection or highlight sweep, not a matte grey block.
@@ -97,16 +99,18 @@ Correct is not enough. A frame with the right UI and the right story can still l
 - Small UI sounds on real events (a click when something is clicked, a soft thud when the title lands). No whooshes, no risers on every cut.
 - Music: start the track at an offset so a strong beat lands on the key moment (`--music-start`). The renderer loops a short track and fades it out over the last 1.5 s. Listen to the whole thing before sending: music must run to the end.
 - Ask the person to pick the track. Music taste is personal, and "it feels like pop" is a common reason a good video gets rejected.
+- Fonts: install or load the product's real fonts (Google Fonts or the repo's font files in `fonts/`, loaded with `@font-face`). A fallback font is the second thing a user notices after a wrong icon.
 - No track and nobody to ask: UI sounds alone are fine and often classier than a generic bed. Add a `swell` under the key reveal and let the `thud` carry the title.
 - The renderer normalises the final to -15 LUFS (`--lufs=-14` for louder platforms), so set gains for balance, not volume.
 
 ## Step 4: review loop (in this order, every time)
 
-1. **Stills** of 4 to 6 key moments with `--snap`. They also land side by side in `out/stills-sheet.jpg`. Fix composition, type size, beauty and UI accuracy here, where each try takes seconds. Do at least three rounds of stills, fixing the worst frame each round. To compare layout numbers without editing the file, read them from the query string in the page and render variants: `node render.mjs 'video.html?zoom=1.4' --snap=6`.
+1. **Stills** of 4 to 6 key moments with `--snap`. They also land side by side in `out/stills-sheet.jpg` (copy it before the next round if you want to compare). Fix composition, type size, beauty and UI accuracy here, where each try takes seconds. Do at least three rounds of stills, fixing the worst frame each round. To compare layout numbers without editing the file, read them from the query string in the page and render variants: `node render.mjs 'video.html?zoom=1.4' --snap=6`.
 2. **480p preview** with `--preview`. Watch it start to finish for timing. Then open the grid (`out/*-grid.jpg`, each cell stamped with its time) and check every cell for text running under other elements, anything cut off at the frame edge, and empty dead frames.
 3. **Phone check.** Look at a still at 400 px wide. If the title is hard to read, it is too small.
 4. **Show the preview to the person and wait for a yes.** Never render the final before that. A 1080p render takes minutes, a preview takes seconds. If nobody can review, do the beauty check below on the preview yourself and fix every failure before the final.
-5. **Final** at 1080p (expect a few minutes; it prints progress and time left), then watch it once more with sound. `--out=/full/path/name.mp4` writes it wherever you want.
+5. **Agent reviewers:** you cannot watch or listen, so stand in: render `--snap` with 6 to 10 times packed around each transition, check the grid for empty or ghosted frames, and measure duration and loudness with `ffmpeg -i final.mp4 -af ebur128 -f null -`.
+6. **Final** at 1080p (expect a few minutes; it prints progress and time left), then watch it once more with sound. `--out=/full/path/name.mp4` writes it wherever you want.
 
 Keep every version: copy the page to `video.v3.html` before a big change, so "go back to the one from yesterday" takes a second.
 

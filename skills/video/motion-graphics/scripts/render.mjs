@@ -113,7 +113,7 @@ const base = path.basename(PFILE, '.html') + (PQ ? '-' + PQ.replace(/[^a-z0-9]+/
 const name = String(opt.out || `${base}-${PREVIEW ? 'preview480' : H + 'p'}.mp4`);
 const dest = path.isAbsolute(name) || name.includes('/') ? path.resolve(name) : path.join(out, name);
 mkdirSync(path.dirname(dest), { recursive: true });
-const LOUD = `loudnorm=I=${opt.lufs || -15}:TP=-1.5:LRA=11`;
+const LOUD = `loudnorm=I=${opt.lufs || -15}:TP=-1.5:LRA=11,aresample=48000`;
 let audio = ['-i', sfx, '-filter_complex', `[1:a]${LOUD}[a]`, '-map', '0:v', '-map', '[a]'];
 if (opt.music) {
   const ms = Number(opt['music-start'] || 0), mg = Number(opt['music-gain'] ?? .6), fo = Math.max(0, DURATION - 1.5);
