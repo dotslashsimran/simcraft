@@ -56,8 +56,21 @@ if (opt.snap) {
     await stage.screenshot({ path: path.join(out, `snap-${t}.png`) });
     console.log('still →', path.join(out, `snap-${t}.png`));
   }
-  await browser.close(); server.close(); process.exit(0);
+  await browser.close(); server.close();
+  // One contact sheet of all stills, labelled with their times, so they can be judged side by side.
+  const ts = String(opt.snap).split(',').map(Number), cols = Math.min(3, ts.length), rows = Math.ceil(ts.length / cols), n = cols * rows;
+  const cw = 960, ch = Math.round(960 * H / W / 2) * 2, extra = n - ts.length;
+  const ins = ts.flatMap(t => ['-i', path.join(out, `snap-${t}.png`)]);
+  let fg = ts.map((t, i) => `[${i}:v]scale=${cw}:${ch}${label(`${t}s`)}[v${i}]`).join(';');
+  if (extra) fg += `;color=black:s=${cw}x${ch}:d=1${extra > 1 ? `,split=${extra}` : ''}${Array.from({ length: extra }, (_, i) => `[p${i}]`).join('')}`;
+  const cells = [...ts.map((_, i) => `[v${i}]`), ...Array.from({ length: extra }, (_, i) => `[p${i}]`)].join('');
+  fg += n > 1 ? `;${cells}xstack=inputs=${n}:layout=${layout(cols, rows)}[o]` : `;${cells}null[o]`;
+  try { execFileSync(FFMPEG, ['-y', '-loglevel', 'error', ...ins, '-filter_complex', fg, '-map', '[o]', '-frames:v', '1', path.join(out, 'stills-sheet.jpg')]); console.log('sheet →', path.join(out, 'stills-sheet.jpg')); } catch (e) { console.log('(no contact sheet:', String(e.message).split('\n')[0], ')'); }
+  process.exit(0);
 }
+
+function layout(c, r) { const L = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) L.push(`${x ? Array.from({ length: x }, () => 'w0').join('+') : 0}_${y ? Array.from({ length: y }, () => 'h0').join('+') : 0}`); return L.join('|'); }
+function label(text) { const fonts = ['/System/Library/Fonts/Supplemental/Arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'C:/Windows/Fonts/arial.ttf']; const f = fonts.find(existsSync); return f ? `,drawtext=fontfile='${f}':text='${text.replace(/[:']/g, '')}':x=12:y=10:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=6` : ''; }
 
 rmSync(frames, { recursive: true, force: true }); mkdirSync(frames, { recursive: true });
 const fps = PREVIEW ? Math.min(FPS, 30) : FPS;
@@ -66,7 +79,7 @@ const t0 = Date.now();
 for (let f = 0; f < total; f++) {
   await page.evaluate(t => window.seek(t), f / fps);
   await stage.screenshot({ path: path.join(frames, `f${String(f).padStart(5, '0')}.${PREVIEW ? 'jpg' : 'png'}`), ...(PREVIEW ? { type: 'jpeg', quality: 90 } : {}) });
-  if (f % 120 === 0) console.log(`frame ${f}/${total}  (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  if (f % 60 === 0 && f) { const el = (Date.now() - t0) / 1000; console.log(`frame ${f}/${total}  ${el.toFixed(0)} s elapsed, about ${(el / f * (total - f)).toFixed(0)} s left`); }
 }
 await browser.close(); server.close();
 
@@ -98,12 +111,14 @@ const sfx = path.join(out, 'sfx.wav'); writeFileSync(sfx, wav);
 // ---- Encode. Music is looped if it is too short, starts at --music-start, and fades out over the last 1.5 s. ----
 const base = path.basename(PFILE, '.html') + (PQ ? '-' + PQ.replace(/[^a-z0-9]+/gi, '-') : '');
 const name = String(opt.out || `${base}-${PREVIEW ? 'preview480' : H + 'p'}.mp4`);
-const dest = path.join(out, name);
-let audio = ['-i', sfx, '-map', '0:v', '-map', '1:a'];
+const dest = path.isAbsolute(name) || name.includes('/') ? path.resolve(name) : path.join(out, name);
+mkdirSync(path.dirname(dest), { recursive: true });
+const LOUD = `loudnorm=I=${opt.lufs || -15}:TP=-1.5:LRA=11`;
+let audio = ['-i', sfx, '-filter_complex', `[1:a]${LOUD}[a]`, '-map', '0:v', '-map', '[a]'];
 if (opt.music) {
   const ms = Number(opt['music-start'] || 0), mg = Number(opt['music-gain'] ?? .6), fo = Math.max(0, DURATION - 1.5);
   audio = ['-i', sfx, '-stream_loop', '-1', '-ss', String(ms), '-i', path.resolve(String(opt.music)), '-filter_complex',
-    `[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=${mg},afade=t=out:st=${fo}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0:duration=first[a]`, '-map', '0:v', '-map', '[a]'];
+    `[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=${mg},afade=t=out:st=${fo}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0:duration=first,${LOUD}[a]`, '-map', '0:v', '-map', '[a]'];
 }
 execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(frames, `f%05d.${PREVIEW ? 'jpg' : 'png'}`), ...audio,
   ...(PREVIEW ? ['-vf', 'scale=-2:480', '-preset', 'veryfast', '-crf', '24'] : ['-preset', 'slow', '-crf', '16']),
@@ -111,5 +126,7 @@ execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i
 
 // A contact sheet of the whole video, for the overlap and cut-off check.
 const grid = dest.replace(/\.mp4$/, '-grid.jpg');
-execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', dest, '-vf', `fps=${(48 / DURATION).toFixed(4)},scale=400:-1,tile=8x6`, '-frames:v', '1', grid]);
+const lf = label('x').match(/fontfile='([^']+)'/);
+const stamp = lf ? `,drawtext=fontfile='${lf[1]}':text='%{pts\\:hms}':x=8:y=6:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=4` : '';
+execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', dest, '-vf', `fps=${(48 / DURATION).toFixed(4)},scale=400:-1${stamp},tile=8x6`, '-frames:v', '1', grid]);
 console.log(`done → ${dest}\ngrid → ${grid}\n${total} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

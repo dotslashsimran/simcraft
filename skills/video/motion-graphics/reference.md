@@ -10,6 +10,16 @@ Use 3D when depth is the point: a laptop lid closing, cards lifting off a screen
 - Use `polygonOffset` or a few millimetres of distance between stacked flat surfaces (a screen on a laptop lid), or they flicker at a distance.
 - Hundreds of copies of the same thing (agents, cards, particles) go in one `InstancedMesh`.
 
+## CSS 3D (often enough, and sharper than WebGL)
+
+A laptop lid closing, cards lifting off a screen and a phone tilting in can all be done with CSS 3D transforms on real HTML, which keeps text perfectly sharp.
+
+- Put `perspective` on the stage and `transform-style: preserve-3d` on **every** container between the stage and the 3D object. One missing container flattens all depth under it.
+- When two elements sit at the same depth, the one later in the HTML draws on top. Order the HTML on purpose, or give them a few px of `translateZ` apart.
+- A rotated element's back face shows its content mirrored. Hide it with `backface-visibility: hidden`, and put a separate element on the back (for example a lid sticker rotated 180deg).
+- Laptop recipe: a deck (`rotateX(90deg)` lying flat) and a lid hinged at its bottom edge (`transform-origin: 50% 100%`). Lid open is `rotateX(-105deg)` relative to the deck's plane, closed is `rotateX(-180deg)`; check the sign on a still before animating. Give the lid a 10 px bezel, 18 px radius, a 1 px lighter edge, and a soft elliptical shadow on the ground under the deck.
+- Phone recipe: a rounded rectangle (radius about 14 percent of the width), a 12 px dark bezel, a 1 px lighter outer edge, the screen content clipped inside with `overflow: hidden`, and a long soft shadow. Tilt it slightly (`rotateY(-12deg) rotateX(6deg)`) so it reads as an object.
+
 ## Real UI on a 3D screen
 
 1. Build the UI as plain HTML and CSS from the UI spec, in a separate file, sized to the device screen (for example 1440x900 for a laptop, 1179x2556 for a phone).

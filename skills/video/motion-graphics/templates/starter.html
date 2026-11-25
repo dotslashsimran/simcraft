@@ -6,13 +6,13 @@
   :root { --bg:#0a0a0b; --panel:#141416; --line:#26262b; --fg:#f4f4f5; --dim:#8b8b94; --accent:#6ee7b7;
           --font: "Inter", -apple-system, "SF Pro Display", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace; }
   html, body { margin:0; background:var(--bg); overflow:hidden; }
-  #stage { position:relative; width:100vw; height:100vh; background:var(--bg); overflow:hidden; font-family:var(--font); color:var(--fg);
+  #stage { position:relative; width:100vw; height:100vh; background:radial-gradient(120% 90% at 50% 45%, #17171b 0%, var(--bg) 60%, #050506 100%); overflow:hidden; font-family:var(--font); color:var(--fg);
            perspective:1600px; }
   #cam { position:absolute; inset:0; transform-origin:50% 50%; transform-style:preserve-3d; }
   .glow { position:absolute; width:900px; height:900px; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
           left:50%; top:50%; transform:translate(-50%,-50%); filter:blur(20px); }
   .card { position:absolute; width:820px; padding:40px 46px; border-radius:30px; background:var(--panel); border:1px solid var(--line);
-          box-shadow:0 30px 80px rgba(0,0,0,.55); left:50%; top:50%; }
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 40px 90px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.4); left:50%; top:50%; }
   .card .t { font-size:48px; font-weight:600; letter-spacing:-.01em; }
   .card .s { font: 34px var(--mono); color:var(--dim); margin-top:16px; display:flex; align-items:center; gap:12px; }
   .dot { width:18px; height:18px; border-radius:50%; background:var(--accent); }
@@ -41,13 +41,15 @@ const $ = id => document.getElementById(id);
 const set = (el, css) => Object.assign(el.style, css);
 
 // ---------- the video ----------
-window.DURATION = 8;
+// Every time lives here, so retiming a scene is one number.
+const BEATS = { arrive: .4, flip: 2.2, morph: 3.2, type: 4.4, sub: 5.8, end: 8 };
+window.DURATION = BEATS.end;
 window.FPS = 60;
 const TITLE = 'Your feature';
 // Sound cues, synthesized by render.mjs: click tap key tick pop snap chime thud swell
 window.CUES = [
-  { t: 0.6, k: 'pop' }, { t: 2.2, k: 'snap' }, { t: 3.2, k: 'chime' },
-  ...[...TITLE].map((_, i) => ({ t: 4.4 + i * 0.05, k: 'key' })), { t: 6.6, k: 'thud' },
+  { t: BEATS.arrive + .2, k: 'pop' }, { t: BEATS.flip, k: 'snap' }, { t: BEATS.morph, k: 'chime' },
+  ...[...TITLE].map((_, i) => ({ t: BEATS.type + i * 0.05, k: 'key' })), { t: BEATS.sub + .8, k: 'thud' },
 ];
 
 window.seek = t => {
