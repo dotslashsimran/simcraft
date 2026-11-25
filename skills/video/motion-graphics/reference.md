@@ -1,0 +1,51 @@
+# Motion graphics reference
+
+## 3D scenes (three.js)
+
+Use 3D when depth is the point: a laptop lid closing, cards lifting off a screen, a camera pulling back to reveal scale. Otherwise CSS 3D transforms on the DOM (as in the starter) are faster to build and sharper.
+
+- Install three in the video folder (`npm i three@0.170.0`) and import it with an import map pointing at `./node_modules/three/build/three.module.js`. `render.mjs` serves the folder over a local server, so ES modules and textures load.
+- Render on demand: `seek(t)` sets every object from `t`, then calls `renderer.render(scene, camera)` once. Never run your own animation loop while rendering.
+- Create the renderer with `preserveDrawingBuffer: true`, so the screenshot sees the last frame.
+- Use `polygonOffset` or a few millimetres of distance between stacked flat surfaces (a screen on a laptop lid), or they flicker at a distance.
+- Hundreds of copies of the same thing (agents, cards, particles) go in one `InstancedMesh`.
+
+## Real UI on a 3D screen
+
+1. Build the UI as plain HTML and CSS from the UI spec, in a separate file, sized to the device screen (for example 1440x900 for a laptop, 1179x2556 for a phone).
+2. Draw it into a canvas each frame, and use that canvas as a `CanvasTexture` on the screen mesh. Set `texture.needsUpdate = true` after drawing. Use `texture.colorSpace = THREE.SRGBColorSpace`, or the colours wash out.
+3. Keep the UI's own timeline (status changes, typing) as functions of `t` too, so the screen and the 3D camera stay in sync.
+4. Icons: use the product's real icon set (check its package.json). Drawing icons by eye is the first thing a user notices.
+
+## Platforms
+
+| Where | Size | Notes |
+|---|---|---|
+| X, LinkedIn, YouTube | 1920x1080 | Keep it under 45 s. The first 2 s must already show the product. |
+| Reels, TikTok, Shorts | 1080x1920 | Keep the subject in the middle. The top and bottom fifth hold captions and buttons. |
+| Instagram feed | 1080x1350 | Re-encoded to 30 fps. |
+| Chat apps | 1080p, under 15 to 30 MB | Re-encode with `-crf 23` or a two-pass bitrate if the final is too big. |
+
+## Sound palette
+
+All synthesized in `render.mjs`, so they never drift out of sync and have no licence issues.
+
+| Cue | Use it for |
+|---|---|
+| `click` | A cursor click on a button. |
+| `tap` | A finger tap on a phone. |
+| `key` | One per typed character. |
+| `tick` | Small state changes, a counter going up. |
+| `pop` | Something appearing: a card, a badge, a notification. |
+| `snap` | A morph landing in place. |
+| `chime` | Success: merged, approved, done. Use once or twice per video. |
+| `thud` | The title landing, or the end mark. |
+| `swell` | A soft low rise before a reveal. Give it a length: `{t, k: 'swell', d: 1.5}`. |
+
+Mix: sound effects carry the rhythm when there is no music. With music, keep effects at about `--sfx-gain=1.6` and music at `--music-gain=0.6`, then adjust by ear. Effects that are too quiet make the video feel weightless.
+
+## Working with a person's feedback
+
+- Make several small, clearly different directions as stills before animating any of them. Picking between three stills is easy, while describing what is wrong with one video is hard.
+- When feedback is vague ("not impressive", "doesn't come across"), restate the point of the video in one sentence and ask if that sentence is right. Often the video is fine and the point is wrong.
+- Keep a short log of what was rejected and why, so you never bring back a rejected idea.

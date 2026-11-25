@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>motion graphics starter</title>
+<style>
+  /* Tokens. Replace with the product's real values, read from its code. */
+  :root { --bg:#0a0a0b; --panel:#141416; --line:#26262b; --fg:#f4f4f5; --dim:#8b8b94; --accent:#6ee7b7;
+          --font: "Inter", -apple-system, "SF Pro Display", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace; }
+  html, body { margin:0; background:var(--bg); overflow:hidden; }
+  #stage { position:relative; width:100vw; height:100vh; background:var(--bg); overflow:hidden; font-family:var(--font); color:var(--fg);
+           perspective:1600px; }
+  #cam { position:absolute; inset:0; transform-origin:50% 50%; transform-style:preserve-3d; }
+  .glow { position:absolute; width:900px; height:900px; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
+          left:50%; top:50%; transform:translate(-50%,-50%); filter:blur(20px); }
+  .card { position:absolute; width:820px; padding:40px 46px; border-radius:30px; background:var(--panel); border:1px solid var(--line);
+          box-shadow:0 30px 80px rgba(0,0,0,.55); left:50%; top:50%; }
+  .card .t { font-size:48px; font-weight:600; letter-spacing:-.01em; }
+  .card .s { font: 34px var(--mono); color:var(--dim); margin-top:16px; display:flex; align-items:center; gap:12px; }
+  .dot { width:18px; height:18px; border-radius:50%; background:var(--accent); }
+  .title { position:absolute; left:0; right:0; top:50%; text-align:center; font-size:132px; font-weight:700; letter-spacing:-.035em; line-height:1; }
+  .sub { position:absolute; left:0; right:0; top:calc(50% + 100px); text-align:center; font-size:40px; color:var(--dim); }
+  .typed::after { content:""; display:inline-block; width:4px; height:.9em; background:var(--fg); margin-left:6px; vertical-align:-.1em; opacity:var(--caret,0); }
+</style></head>
+<body>
+<div id="stage"><div id="cam">
+  <div class="glow" id="glow"></div>
+  <div class="card" id="card"><div class="t">Fix flaky login test</div><div class="s"><span class="dot" id="dot"></span><span id="status">Working</span></div></div>
+  <div class="title" id="title"></div>
+  <div class="sub" id="sub">One plain sentence that says what it does.</div>
+</div></div>
+<script>
+// ---------- tiny timeline kit: every frame is a pure function of t ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = {
+  quint: p => p < .5 ? 16 * p ** 5 : 1 - (-2 * p + 2) ** 5 / 2,       // snappy move that settles slowly (default)
+  out: p => 1 - (1 - p) ** 4,                                         // arrivals
+  back: p => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2,            // a small overshoot for things that land
+};
+const k = (t, a, b, e = ease.quint) => e(clamp((t - a) / (b - a)));  // progress 0..1 of the window [a, b]
+const $ = id => document.getElementById(id);
+const set = (el, css) => Object.assign(el.style, css);
+
+// ---------- the video ----------
+window.DURATION = 8;
+window.FPS = 60;
+const TITLE = 'Your feature';
+// Sound cues, synthesized by render.mjs: click tap key tick pop snap chime thud swell
+window.CUES = [
+  { t: 0.6, k: 'pop' }, { t: 2.2, k: 'snap' }, { t: 3.2, k: 'chime' },
+  ...[...TITLE].map((_, i) => ({ t: 4.4 + i * 0.05, k: 'key' })), { t: 6.6, k: 'thud' },
+];
+
+window.seek = t => {
+  // 1. The card arrives (0.4 to 1.2 s)
+  const a = k(t, .4, 1.2, ease.back);
+  // 2. It does its one job: status flips (2.2 s)
+  const done = t >= 2.2;
+  $('status').textContent = done ? 'Merged' : 'Working';
+  set($('dot'), { background: done ? '#a78bfa' : 'var(--accent)', transform: `scale(${1 + .6 * Math.sin(Math.PI * k(t, 2.2, 2.5, x => x))})` });
+  // 3. The card morphs into the title: the last thing in one scene becomes the first thing in the next (3.2 to 4.4 s)
+  const m = k(t, 3.2, 4.4);
+  set($('card'), {
+    transform: `translate(-50%,-50%) translateY(${lerp(80, 0, a) - m * 120}px) scale(${lerp(.92, 1, a) * lerp(1, .2, m)}) rotateX(${lerp(18, 0, a)}deg)`,
+    opacity: a * (1 - k(t, 3.9, 4.4, x => x)),
+  });
+  // 4. The title is written by the feature's own mechanic (here: typed), then one plain sentence
+  const n = Math.floor(clamp((t - 4.4) / 0.05, 0, TITLE.length));
+  $('title').textContent = TITLE.slice(0, n);
+  $('title').classList.add('typed');
+  $('title').style.setProperty('--caret', t > 4.3 && t < 6.2 && Math.floor(t * 2.4) % 2 === 0 ? 1 : 0);
+  set($('title'), { transform: `translateY(${-50 - k(t, 5.6, 6.2) * 40}%)` });
+  set($('sub'), { opacity: k(t, 5.8, 6.4, ease.out), transform: `translateY(${lerp(20, 0, k(t, 5.8, 6.4, ease.out))}px)` });
+  // Camera: a slow push-in the whole time, plus a bump on the key moment
+  const bump = Math.sin(Math.PI * k(t, 2.2, 2.6, x => x)) * .015;
+  set($('cam'), { transform: `scale(${1 + t * .006 + bump})` });
+  set($('glow'), { opacity: .5 + .5 * k(t, 2.2, 3, ease.out), transform: `translate(-50%,-50%) scale(${1 + .2 * m})` });
+};
+
+window.boot = async () => { await document.fonts.ready; window.seek(0); window.READY = true; };
+// Open the file in a browser to scrub: ?t=3.4 shows that moment, no query plays it live.
+if (!location.search.includes('render')) {
+  const q = new URLSearchParams(location.search).get('t');
+  window.boot().then(() => { if (q) seek(+q); else { const s = performance.now(); (function f() { seek(((performance.now() - s) / 1000) % DURATION); requestAnimationFrame(f); })(); } });
+}
+</script>
+</body></html>
