@@ -1,5 +1,21 @@
 # Motion graphics reference
 
+## Style directions
+
+Pick one in the brief (or take the brand's own) and hold it in every scene. The craft rules in SKILL.md apply to all of them; this is how each one usually gets there.
+
+| Direction | Looks like | Palette and type | Motion | Watch out for |
+|---|---|---|---|---|
+| Minimal product | Calm UI close-ups, soft light, lots of air | The product's own colours, one accent; the product's font | Smooth, slow camera, quick moves that settle | Grey, empty frames: fill the frame and light it |
+| Bold and colourful | Big solid colour fields, huge type, shapes | 3 to 5 saturated colours that work as backgrounds; a heavy display font | Snappy, cuts on the beat, shapes wiping between scenes | Too many colours at once: one background colour per scene |
+| Playful | Rounded shapes, characters, stickers, squash and stretch | Warm, friendly colours; a rounded font | Bouncy springs and overshoot | Bounce on everything: keep it for things that land |
+| Editorial and data | Charts, maps, numbers, grids, annotation | Paper or ink tones with one highlight colour; a serif or grotesk | Precise: lines drawing on, numbers counting up | Unreadable charts: one number or comparison per scene |
+| Retro (pixel, VHS, 80s, early web) | The look of an era | That era's real palette and fonts | That era's motion: stepped frames, scanlines, hard cuts | Pastiche everywhere: keep the content readable |
+| Cinematic 3D | Real depth, lighting, camera moves | Mostly dark with lit subjects | Long smooth camera moves | Render time and blur: check sharpness on stills |
+| Kinetic type | The words are the picture | One or two fonts, strong contrast | Words move with the voice or the beat | Too much text: each word needs time to be read |
+
+When a brand has a guide, the brand wins over this table.
+
 ## 3D scenes (three.js)
 
 Use 3D when depth is the point: a laptop lid closing, cards lifting off a screen, a camera pulling back to reveal scale. Otherwise CSS 3D transforms on the DOM (as in the starter) are faster to build and sharper.
@@ -40,7 +56,7 @@ A laptop lid closing, cards lifting off a screen and a phone tilting in can all 
 
 ## Sound palette
 
-All synthesized in `render.mjs`, so they never drift out of sync and have no licence issues.
+The built-in cues are synthesized in `render.mjs`, so they never drift out of sync and have no licence issues. They suit UI and product videos. For other styles (whooshes, impacts, cartoon sounds, real foley), use your own recordings as file cues: `{t: 4.2, file: 'sounds/impact.wav', gain: 0.8}`. Keep a note of where each sound came from and its licence.
 
 | Cue | Use it for |
 |---|---|

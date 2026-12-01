@@ -57,7 +57,7 @@ Then open Claude Code and ask for something, like *"make a perspective-illusion 
 | [**perspective-illusion**](skills/video/perspective-illusion/SKILL.md) | Illustrated 3D loops in the Japanese perspective-illusion style: flat scenes that open into depth. |
 | [**code-loop**](skills/video/code-loop/SKILL.md) | Any three.js scene or shader rendered as a seamless loop, checked for seams, freezes and blinks. |
 | [**reverse-engineer-video**](skills/video/reverse-engineer-video/SKILL.md) | Hand it a viral clip, get a remake plan: every cut, camera move and beat. |
-| [**motion-graphics**](skills/video/motion-graphics/SKILL.md) | Apple-style product and launch videos in code: the one idea, the real UI, and a frame-perfect render. |
+| [**motion-graphics**](skills/video/motion-graphics/SKILL.md) | Motion graphics videos in code, in any style: launches, explainers, kinetic type, data stories. The one idea, real UI and data, and a frame-perfect render. |
 | [**scripted-screencast**](skills/video/scripted-screencast/SKILL.md) | Product demos written as a script and rendered frame-perfect. No retakes. |
 | [**repo-timelapse**](skills/video/repo-timelapse/SKILL.md) | Your git history as a video of the project growing. |
 | [**rough-cut**](skills/video/rough-cut/SKILL.md) | Raw talking footage to a tight first cut: pauses, ums and retakes removed. |

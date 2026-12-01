@@ -1,4 +1,4 @@
-// Render a motion-graphics page to MP4, frame by frame, with synthesized UI sounds and an optional music bed.
+// Render a motion-graphics page to MP4, frame by frame, with sound effects (built-in cues or your own files) and an optional music track.
 //
 // usage:
 //   node render.mjs video.html --preview              480p draft, fast (show this to a person first)
@@ -7,7 +7,7 @@
 //   node render.mjs video.html --size=1080x1920       vertical (also 1080x1080, 1080x1350)
 //   node render.mjs video.html --music=bed.mp3 --music-start=12.2 --music-gain=0.6 --sfx-gain=1.0
 //
-// The page must expose: window.DURATION (s), window.FPS, window.CUES ([{t, k}]), window.seek(t)
+// The page must expose: window.DURATION (s), window.FPS, window.CUES ([{t, k}] or [{t, file, gain}]), window.seek(t)
 // (sync or async), and optionally window.boot() that sets window.READY = true when assets are loaded.
 // The element captured is #stage. Output goes to out/ next to the page.
 import { chromium } from 'playwright';
@@ -83,7 +83,7 @@ for (let f = 0; f < total; f++) {
 }
 await browser.close(); server.close();
 
-// ---- Sound: synthesized from the page's cues. UI sounds only. No whooshes, ever. ----
+// ---- Sound: built-in cues are synthesized; cues with a `file` mix in your own recording at that time. ----
 const SR = 44100, N = Math.ceil(SR * DURATION), buf = new Float32Array(N), TAU = 2 * Math.PI;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const add = (t0, len, fn) => { const s = Math.floor(t0 * SR); for (let i = 0; i < len * SR && s + i < N; i++) if (s + i >= 0) buf[s + i] += fn(i / SR); };
@@ -100,7 +100,12 @@ const SOUNDS = {
   thud: t => { add(t, .35, x => Math.sin(TAU * (52 + 80 * Math.exp(-x * 30)) * x) * .45 * Math.exp(-x * 10)); hit(t, noise(.02, .1, .3), x => Math.exp(-x * 200), .1); },
   swell: (t, d = 1.2) => add(t, d + .6, x => [55, 82.5, 110].reduce((s, f, i) => s + Math.sin(TAU * f * x) * (.08 / (i + 1)), 0) * Math.min(1, x / d) * Math.exp(-Math.max(0, x - d) * 6)),
 };
-for (const c of CUES) { const fn = SOUNDS[c.k]; if (!fn) { console.log('unknown cue', c.k); continue; } fn(c.t + (rnd() - .5) * .004, c.d); }
+const fileCache = {};
+const loadSound = f => fileCache[f] ??= new Float32Array(new Uint8Array(execFileSync(FFMPEG, ['-v', 'error', '-i', path.resolve(root, f), '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 })).buffer);
+for (const c of CUES) {
+  if (c.file) { const a = loadSound(c.file), g = c.gain ?? 1, s = Math.floor(c.t * SR); for (let i = 0; i < a.length && s + i < N; i++) if (s + i >= 0) buf[s + i] += a[i] * g; continue; }
+  const fn = SOUNDS[c.k]; if (!fn) { console.log('unknown cue', c.k); continue; } fn(c.t + (rnd() - .5) * .004, c.d);
+}
 const sfxGain = Number(opt['sfx-gain'] ?? 1);
 const wav = Buffer.alloc(44 + N * 4);
 wav.write('RIFF', 0); wav.writeUInt32LE(36 + N * 4, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
